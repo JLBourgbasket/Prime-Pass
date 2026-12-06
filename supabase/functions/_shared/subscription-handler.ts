@@ -16,9 +16,11 @@ export function createSubscriptionHandler(createClient: Factory, env: (key: stri
   try {
    let data: Record<string,unknown>={}
    if(req.method==='POST') {
-    if(Number(req.headers.get('content-length') || 0)>32000) return json({error:'Demande trop volumineuse'},413)
-    const body=await req.text();if(body.length>32000) return json({error:'Demande trop volumineuse'},413)
+    if(Number(req.headers.get('content-length') || 0)>380000) return json({error:'Demande trop volumineuse'},413)
+    const body=await req.text();if(body.length>380000) return json({error:'Demande trop volumineuse'},413)
     try { data=JSON.parse(body);if(!data || typeof data!=='object' || Array.isArray(data)) throw Error() } catch {return json({error:'Demande invalide'},400)}
+    // Preserve the original limit for metadata; only the optional logo may enlarge the request.
+    if(new TextEncoder().encode(JSON.stringify({...data,logo:null})).byteLength>32000) return json({error:'Demande trop volumineuse'},413)
     const ip=(req.headers.get('x-forwarded-for') || req.headers.get('cf-connecting-ip') || 'unknown').split(',')[0].trim()
     const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ip))
     // Only server-derived abuse signal; callers cannot choose their action or actor.

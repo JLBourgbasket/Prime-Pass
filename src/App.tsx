@@ -1,5 +1,6 @@
+import CompanyLogo from './CompanyLogo'
 import { Children, cloneElement, isValidElement, useCallback, useEffect, useId, useRef, useState } from 'react'
-import type { ClipboardEvent, FormEvent, ReactElement, ReactNode } from 'react'
+import type { FormEvent, ReactElement, ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { ArrowLeft, ArrowRight, CalendarDays, Check, ChevronRight, History, LogOut, Plus, RefreshCw, Snowflake, Users, X } from 'lucide-react'
 import { DiscountChoices, PricingSummary } from './Pricing'
@@ -28,46 +29,6 @@ function ModalBox({ title, close, children }: { title: string; close: () => void
 function Field({ label, children }: { label: string; children: ReactNode }) {
   const id = useId()
   return <div className="field"><label htmlFor={id}>{label}</label>{Children.map(children, child => isValidElement(child) && ['input','select','textarea'].includes(String(child.type)) ? cloneElement(child as ReactElement<{ id?: string }>, { id }) : child)}</div>
-}
-function Photo({ logo, onChange }: { logo: string | null; onChange: (s: string | null) => void }) {
-  const [error, setError] = useState(''), [hint, setHint] = useState('')
-  const pasteButton = useRef<HTMLButtonElement>(null)
-  function importImage(file: Blob) {
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 250_000) {
-      setError('Choisissez une image PNG, JPG ou WebP de moins de 250 Ko.'); return
-    }
-    const reader = new FileReader()
-    reader.onload = () => { setError(''); setHint('Logo importé.'); onChange(String(reader.result)) }
-    reader.onerror = () => setError('Lecture de l’image impossible. Réessayez ou choisissez un fichier.')
-    reader.readAsDataURL(file)
-  }
-  function paste(event: ClipboardEvent<HTMLDivElement>) {
-    const file = Array.from(event.clipboardData.items).find(item => item.kind === 'file' && item.type.startsWith('image/'))?.getAsFile()
-    if (file) { event.preventDefault(); importImage(file) }
-    else if (event.target === pasteButton.current) {
-      event.preventDefault(); setError('Copiez une image, puis collez-la ici. Un lien ou du texte ne suffit pas.')
-    }
-  }
-  async function readClipboard() {
-    setError(''); setHint('Vous pouvez aussi utiliser Ctrl + V ou Cmd + V sur ce bouton.')
-    pasteButton.current?.focus()
-    if (!navigator.clipboard?.read) return
-    try {
-      const items = await navigator.clipboard.read()
-      for (const item of items) {
-        const type = item.types.find(type => ['image/png', 'image/jpeg', 'image/webp'].includes(type))
-        if (type) { importImage(await item.getType(type)); return }
-      }
-      setError('Le presse-papiers ne contient pas d’image. Copiez le logo lui-même, puis réessayez.')
-    } catch { setHint('Le navigateur ne permet pas le collage direct. Appuyez sur Ctrl + V ou Cmd + V sur ce bouton, ou choisissez un fichier.') }
-  }
-  return <div onPaste={paste}><Field label="Logo de l’entreprise (facultatif)">
-    <input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => { const file = e.target.files?.[0]; if (file) importImage(file) }}/>
-    <div><button ref={pasteButton} type="button" className="secondary" onClick={() => void readClipboard()}>Coller un logo</button></div>
-    <small>PNG, JPG ou WebP · 250 Ko maximum · collage avec Ctrl + V ou Cmd + V sur le bouton</small>
-    {logo && <div className="logo-line"><img src={logo} alt="Aperçu du logo"/><button type="button" className="link-button" onClick={() => { onChange(null); setHint(''); setError('') }}>Retirer</button></div>}
-    {hint && <small role="status">{hint}</small>}{error && <span role="alert" className="error-text">{error}</span>}
-  </Field></div>
 }
 function Login({ recovery, onRecovered }: { recovery: boolean; onRecovered: () => void }) {
   const [forgot, setForgot] = useState(false), [busy, setBusy] = useState(false), [message, setMessage] = useState(''), [error, setError] = useState('')
@@ -196,6 +157,7 @@ function App() {
         </> : company ? <>
           {prime && <button className="link-button back" onClick={() => { setSelected(null); setQuotaId('') }}><ArrowLeft size={16}/>Entreprises</button>}
           <div className="company-heading"><div><div className="eyebrow">{prime ? 'FICHE ENTREPRISE' : 'ESPACE ENTREPRISE'}</div><h1>{company.name}</h1><p>Votre Pass Entreprise, simplement.</p></div>{company.logo && <img className="company-logo" src={company.logo} alt={`Logo ${company.name}`}/>}</div>
+          {prime&&<section className="panel"><h2>Facturation entreprise</h2><p style={{whiteSpace:'pre-line'}}>{company.billing_address||'Adresse de facturation à renseigner.'}</p>{company.billing_siret&&<p>SIRET : {company.billing_siret}</p>}</section>}
           {!prime && <InstallApp/>}
           {prime && company.active && <div className="actions"><button className="link-button danger-text" disabled={busy} onClick={() => {if(window.confirm(`Supprimer ${company.name} de la liste active ? La fiche sera déplacée vers Clients désactivés et l’accès entreprise sera bloqué.`))void mutate('lifecycle_archive_company',{id:company.id})}}>Supprimer le compte entreprise</button></div>}
           {prime && contracts.length > 0 && <section className="panel"><div className="section-heading"><div><h2>Tarif et règlement</h2><p>Contrat du {dateLabel((current || contracts[0]).starts_on)} au {dateLabel((current || contracts[0]).ends_on,true)}</p></div><button className="secondary" onClick={() => open({kind:'contract',contract:current || contracts[0]})}>Modifier le tarif</button></div><PricingSummary pricing={current || contracts[0]} base={companyTariff((current || contracts[0]).daily_rights)} tax="HT"/></section>}
@@ -218,7 +180,7 @@ function App() {
       </main>}
     <footer className="app-footer"><span>Prime Sport Santé</span><span>Prime Pass Entreprise</span></footer>
     {modal && s && <ModalBox close={close} title={modalTitle(modal)}><form onSubmit={submit}><fieldset disabled={busy}>
-      {(modal.kind === 'company' || modal.kind === 'edit-company') && <><div className="form-grid"><Field label="Nom de l’entreprise"><input name="name" required maxLength={160} defaultValue={modal.kind === 'edit-company' ? company?.name : ''}/></Field><Field label="Contact"><input name="contact_name" required maxLength={160} defaultValue={modal.kind === 'edit-company' ? company?.contact_name : ''}/></Field>{modal.kind === 'company' && <Field label="Adresse e-mail du contact et du compte partagé"><input name="email" type="email" required maxLength={254}/></Field>}<Field label="Téléphone du contact"><input name="phone" type="tel" required maxLength={40} defaultValue={modal.kind === 'edit-company' ? company?.phone : ''}/></Field></div><Photo logo={logo} onChange={setLogo}/>{modal.kind === 'edit-company' && <input name="active" type="hidden" value="on"/>}</>}
+      {(modal.kind === 'company' || modal.kind === 'edit-company') && <><div className="form-grid"><Field label="Nom de l’entreprise"><input name="name" required maxLength={160} defaultValue={modal.kind === 'edit-company' ? company?.name : ''}/></Field><Field label="Contact"><input name="contact_name" required maxLength={160} defaultValue={modal.kind === 'edit-company' ? company?.contact_name : ''}/></Field>{modal.kind === 'company' && <Field label="Adresse e-mail du contact et du compte partagé"><input name="email" type="email" required maxLength={254}/></Field>}<Field label="Téléphone du contact"><input name="phone" type="tel" required maxLength={40} defaultValue={modal.kind === 'edit-company' ? company?.phone : ''}/></Field><Field label="Adresse de facturation"><textarea name="billing_address" required maxLength={500} autoComplete="street-address" rows={3} defaultValue={modal.kind==='edit-company'?company?.billing_address:''}/></Field><Field label="SIRET (facultatif)"><input name="billing_siret" inputMode="numeric" pattern="[0-9]{14}" maxLength={14} defaultValue={modal.kind==='edit-company'?company?.billing_siret:''}/></Field></div><CompanyLogo logo={logo} onChange={setLogo}/>{modal.kind === 'edit-company' && <input name="active" type="hidden" value="on"/>}</>}
       {(modal.kind === 'company' || modal.kind === 'contract') && <><div className="form-grid"><Field label="Début du contrat"><input name="starts_on" type="date" required defaultValue={modal.contract?.starts_on || (modal.kind === 'contract' && contracts[0] ? addDays(contracts[0].ends_on, 1) : s.today)}/></Field><Field label="Fin du contrat"><input name="ends_on" type="date" required defaultValue={modal.contract?.ends_on || ''}/></Field><Field label="Droits quotidiens achetés"><input type="number" required min={1} max={150} step={1} value={rights} onChange={e => { const n = Number(e.target.value); setRights(n); if (!customPrice) setPaid(String(discountedAmount(companyTariff(n),discount))) }}/></Field><Field label="Quota cryo inclus"><input readOnly value={rights * 20}/><small>20 séances par droit quotidien.</small></Field><Field label="Prix total payé pour le contrat (HT)"><input readOnly={discount === 'free'} type="number" required min={0} max={999999999.99} step="0.01" value={paid} onChange={e => { setPaid(e.target.value); setCustomPrice(true) }}/><small>Tarif annuel : {euros(companyTariff(rights))} HT · 2 690 € pour le premier droit, puis 1 690 € par droit supplémentaire. <button type="button" className="link-button" onClick={() => { setPaid(String(discountedAmount(companyTariff(rights),discount))); setCustomPrice(false) }}>Appliquer le tarif</button></small></Field></div><DiscountChoices value={discount} change={d => { setDiscount(d); setPaid(String(discountedAmount(companyTariff(rights),d))); setCustomPrice(false) }}/><p>Prix après réduction : <strong>{euros(discountedAmount(companyTariff(rights),discount))} HT</strong></p>{modal.kind === 'company' && <p className="small">Un lien de définition du mot de passe sera demandé par e-mail. Aucun compte personnel n’est créé pour les bénéficiaires.</p>}</>}
       {modal.kind === 'beneficiary' && <><div className="form-grid"><Field label="Prénom"><input name="first_name" required maxLength={80} defaultValue={modal.person?.first_name}/></Field><Field label="Nom"><input name="last_name" required maxLength={80} defaultValue={modal.person?.last_name}/></Field></div>{modal.person && <><label className="checkbox"><input name="active" type="checkbox" defaultChecked={modal.person.active}/>Bénéficiaire actif</label><p className="small">La désactivation libère ses droits d’aujourd’hui et des jours à venir. L’historique est conservé.</p></>}</>}
       {(modal.kind === 'claim' || modal.kind === 'cryo') && <><Field label="Bénéficiaire"><select name="beneficiary_id" required defaultValue=""><option value="" disabled>Choisir un nom</option>{activePeople.filter(p => modal.kind !== 'claim' || !s.claims.some(c => c.beneficiary_id === p.id && c.access_date === modal.day && !c.cancelled_at)).map(p => <option key={p.id} value={p.id}>{fullName(p)}</option>)}</select></Field>{modal.kind === 'claim' ? <p>Pour le <strong>{dateLabel(modal.day!, true)}</strong>. Ce droit pourra être annulé à tout moment.</p> : <Field label="Date de la séance réalisée"><input name="performed_on" type="date" required max={s.today} defaultValue={s.today}/></Field>}</>}

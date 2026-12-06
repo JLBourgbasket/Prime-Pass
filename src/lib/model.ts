@@ -1,5 +1,5 @@
 export type Account = { user_id: string; role: 'prime_admin' | 'company'; company_id: string | null }
-export type Company = { id: string; name: string; contact_name: string; email: string; phone: string; logo: string | null; active: boolean }
+export type Company = { billing_address?:string;billing_siret?:string; id: string; name: string; contact_name: string; email: string; phone: string; logo: string | null; active: boolean }
 export type Pricing = { discount?: Discount; list_amount?: number; amount_due?: number; paid_amount?: number | null }
 export type Discount = 'standard' | 'jl_group' | 'free'
 export type Contract = Pricing & { id: string; company_id: string; starts_on: string; ends_on: string; daily_rights: number; cryo_quota: number; retired_at?: string | null; paid_amount?: number | null }
