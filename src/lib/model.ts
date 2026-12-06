@@ -19,7 +19,7 @@ export const available = (s: Snapshot, company: string, day: string) => {
 }
 export const cryoUsed = (s: Snapshot, contract?: Contract) => contract ? s.cryo.filter(c => c.contract_id === contract.id && !c.voided_at).length : 0
 
-export type Vip = Pricing & { id: string; first_name: string; last_name: string; email: string; phone: string; profile: 'individual' | 'director'; billing_mode?: 'personal' | 'business'; company_name?: string; billing_address?: string; billing_siret?: string; duo: boolean; duo_first_name: string | null; duo_last_name: string | null; starts_on: string; ends_on: string; paid_amount: number; active: boolean }
+export type Vip = Pricing & {duo_paid_amount?:number;duo_list_amount?:number;duo_amount_due?:number;duo_billing_name?:string;duo_billing_email?:string;duo_billing_address?:string} & { id: string; first_name: string; last_name: string; email: string; phone: string; profile: 'individual' | 'director'; billing_mode?: 'personal' | 'business'; company_name?: string; billing_address?: string; billing_siret?: string; duo: boolean; duo_first_name: string | null; duo_last_name: string | null; starts_on: string; ends_on: string; paid_amount: number; active: boolean }
 export const vipTax = (v: Pick<Vip,'profile'|'billing_mode'>) => v.profile==='director'||v.billing_mode==='business'?'HT':'TTC'
 export const companyTariff = (rights: number) => 2690 + Math.max(0, rights - 1) * 1690
 export const vipTariff = (profile: string, duo: boolean) => (profile === 'director' ? 1690 : 1890) + (duo ? 800 : 0)
@@ -31,7 +31,7 @@ export function salesSummary(s: Snapshot) {
   const individual = vips.filter(v => v.profile === 'individual'&&v.billing_mode!=='business'), directors = vips.filter(v => v.profile === 'director')
   const enterpriseCount = contracts.reduce((n, c) => n + c.daily_rights, 0)
   const duoCount = vips.filter(v => v.duo).length
-  return { businessCount:business.length,businessAmount:business.reduce((n,v)=>n+Number(v.paid_amount),0), total: enterpriseCount + vips.length + duoCount, enterpriseCount, individualCount: individual.length, directorCount: directors.length, duoCount,
+  return { personalDuoAmount:business.reduce((n,v)=>n+Number(v.duo_paid_amount??0),0),personalDuoCount:business.filter(v=>v.duo).length,businessCount:business.length,businessAmount:business.reduce((n,v)=>n+Number(v.paid_amount),0), total: enterpriseCount + vips.length + duoCount, enterpriseCount, individualCount: individual.length, directorCount: directors.length, duoCount,
     enterpriseAmount: contracts.reduce((n,c) => n + Number(c.paid_amount ?? 0), 0), missingPrices: contracts.filter(c => c.paid_amount == null).length,
     individualAmount: individual.reduce((n,v) => n + Number(v.paid_amount), 0), directorAmount: directors.reduce((n,v) => n + Number(v.paid_amount), 0) }
 }
