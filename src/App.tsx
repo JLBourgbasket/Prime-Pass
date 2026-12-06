@@ -93,7 +93,7 @@ function Login({ recovery, onRecovered }: { recovery: boolean; onRecovered: () =
     {error && <div className="alert error" role="alert">{error}</div>}{message && <div className="alert success" role="status">{message}</div>}
     <button className="primary full" disabled={busy || !supabase}>{busy ? 'Veuillez patienter…' : recovery ? 'Enregistrer mon mot de passe' : forgot ? 'Recevoir un lien' : 'Se connecter'}<ArrowRight size={17}/></button>
   </form>{!recovery && <button className="link-button login-back" onClick={() => { setForgot(!forgot); setError(''); setMessage('') }}>{forgot ? 'Retour à la connexion' : 'Mot de passe oublié ?'}</button>}
-  {!supabase && <div className="alert">La configuration de connexion est en attente.</div>}<p className="small">Votre compte entreprise est ouvert par l’équipe Prime.</p><a className="link-button" href="/souscription">Demander une souscription Prime VIP</a></div>
+  {!supabase && <div className="alert">La configuration de connexion est en attente.</div>}<p className="small">Votre compte entreprise est ouvert par l’équipe Prime.</p><a className="link-button" href="/souscription">Souscrire à Prime PLUS ou Prime PASS</a></div>
 }
 
 function App() {

@@ -9,7 +9,7 @@ const notificationLabel=(s:Subscription)=>s.notification_status==='sent'?'Envoy�
 const receiptLabel=(s:Subscription)=>s.receipt_status==='sent'?'Envoyé':s.receipt_status==='failed'?'Échec de l’envoi':s.receipt_status==='sending'?'Envoi en cours':'À envoyer'
 const isProcessed=(s:Subscription)=>s.status!=='pending'&&s.notification_status==='sent'&&s.receipt_status==='sent'
 const treatmentLabel=(s:Subscription)=>isProcessed(s)?'Traitée':s.status==='pending'?'À traiter':s.notification_status==='failed'||s.receipt_status==='failed'?'Email à renvoyer':'Email à envoyer'
-const offerName=(s:Subscription)=>s.offer==='company'?'Pass entreprise':s.offer==='director'?'VIP dirigeant / TNS':'VIP individuel'
+const offerName=(s:Subscription)=>s.offer==='company'?'Prime PASS':s.offer==='director'?'Ancienne offre Dirigeant / TNS':'Prime PLUS'
 export default function SubscriptionsAdmin({refresh}:{refresh:()=>Promise<void>}) {
  const [items,setItems]=useState<Subscription[]>([]),[enabled,setEnabled]=useState(false),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[selected,setSelected]=useState<Subscription|null>(null)
  const [filter,setFilter]=useState<'pending'|'processed'|'all'>('pending')
