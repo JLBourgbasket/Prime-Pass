@@ -18,7 +18,6 @@ function readDataUrl(file: Blob): Promise<string> {
 // PNGs stay PNG throughout: canvas preserves their alpha channel.
 export async function prepareLogo(file: Blob, publicOnly = false): Promise<{dataUrl:string;optimized:boolean}> {
   validateLogoImport(file,publicOnly)
-  if(file.size<=MAX_SAVED_LOGO_BYTES)return {dataUrl:await readDataUrl(file),optimized:false}
   const url=URL.createObjectURL(file)
   try {
     const img=await new Promise<HTMLImageElement>((resolve,reject)=>{
@@ -28,6 +27,7 @@ export async function prepareLogo(file: Blob, publicOnly = false): Promise<{data
       image.src=url
     })
     if(!img.naturalWidth||!img.naturalHeight)throw new Error('Dimensions du logo invalides.')
+    if (file.size <= MAX_SAVED_LOGO_BYTES) return {dataUrl: await readDataUrl(file), optimized: false}
     let edge=Math.min(1200,Math.max(img.naturalWidth,img.naturalHeight))
     for(let i=0;i<9;i++){
       const scale=Math.min(1,edge/Math.max(img.naturalWidth,img.naturalHeight))

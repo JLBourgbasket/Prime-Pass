@@ -4,6 +4,7 @@ import type { FormEvent } from 'react'
 import DuoPayerFields from './DuoPayerFields'
 import type {DuoPayer} from './DuoPayerFields'
 import { companyTariff, euros, vipTariff } from './lib/model'
+import { subscriptionParticipant } from './lib/subscription'
 type Person = Partial<DuoPayer> & { first_name: string; last_name: string; duo: boolean; duo_first_name: string; duo_last_name: string }
 const blank = (): Person => ({first_name:'',last_name:'',duo:false,duo_first_name:'',duo_last_name:''})
 const endpoint = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/prime-subscribe`
@@ -22,11 +23,11 @@ export default function Subscribe() {
  useEffect(()=>{let live=true;setError('');subscriptionRequest().then(r=>{if(live)setEnabled(r.enabled)}).catch(()=>{if(live)setError('La page de souscription est momentanément indisponible. Réessayez.')});return()=>{live=false}},[retry])
  const total=offer==='company'?companyTariff(quantity):people.slice(0,quantity).reduce((n,p)=>n+vipTariff(offer,professional?false:p.duo),0), tax=offer==='individual'&&!professional?'TTC':'HT'
  const personalDuo=professional?people.slice(0,quantity).filter(p=>p.duo).length*800:0
- function count(n: number) {n=Math.min(offer==='company'?150:20,Math.max(1,Math.trunc(n)||1));setQuantity(n);setQuantityInput(String(n));setPeople(prev=>Array.from({length:n},(_,i)=>prev[i]||blank()))}
+ function count(n: number) {n=Math.min(offer==='company'?150:20,Math.max(1,Math.trunc(n)||1));setQuantity(n);setQuantityInput(String(n));setPeople(prev=>Array.from({length:Math.max(n,prev.length)},(_,i)=>prev[i]||blank()))}
  function person(i:number,patch:Partial<Person>) {setPeople(prev=>prev.map((p,j)=>i===j?{...p,...patch}:p))}
  async function submit(e:FormEvent<HTMLFormElement>) {
   e.preventDefault();if(busy||logoBusy)return;setBusy(true);setError('');const f=Object.fromEntries(new FormData(e.currentTarget))
-  try {if(!navigator.onLine)throw Error('Connexion interrompue. Votre demande n’a pas été confirmée.');const r=await subscriptionRequest({...f,id:requestId.current,offer,logo:offer==='company'?logo:null,billing_mode:professional?'business':'personal',quantity,participants:offer==='company'?[]:people.slice(0,quantity),consent:f.consent==='on'});setSent({...r,total_amount:r.total_amount??total,tax_basis:r.tax_basis??tax,personal_duo_amount:r.personal_duo_amount??personalDuo});window.scrollTo(0,0)}
+  try {if(!navigator.onLine)throw Error('Connexion interrompue. Votre demande n’a pas été confirmée.');const r=await subscriptionRequest({...f,id:requestId.current,offer,logo:offer==='company'?logo:null,billing_mode:professional?'business':'personal',quantity,participants:offer==='company'?[]:people.slice(0,quantity).map(person=>subscriptionParticipant(person,professional)),consent:f.consent==='on'});setSent({...r,total_amount:r.total_amount??total,tax_basis:r.tax_basis??tax,personal_duo_amount:r.personal_duo_amount??personalDuo});window.scrollTo(0,0)}
   catch(e){setError(e instanceof Error?e.message:'Envoi impossible. Réessayez.')}finally{setBusy(false)}
  }
  return <div className="app-shell"><header className="app-header"><a href="/souscription" className="brand"><img src="/prime-monogram.webp" alt="Prime Sport Santé"/><div><strong>PRIME PLUS &amp; PRIME PASS</strong><span>SOUSCRIPTION</span></div></a><a className="link-button" href="/">Connexion</a></header><main className="page subscribe-page"><div className="eyebrow">PRIME SPORT SANTÉ</div><h1>Votre abonnement Prime PLUS ou Prime PASS.</h1><p>Choisissez votre offre et transmettez votre demande. Le lien de paiement vous sera envoyé ultérieurement.</p>
