@@ -63,6 +63,16 @@ export async function demoApi(action: string, data: Record<string, unknown> = {}
     s.cryo.unshift({ id: id(), company_id: company, contract_id: c.id, beneficiary_id: String(data.beneficiary_id), performed_on: day, created_at: now, voided_at: null, void_reason: null })
   } else if (action === 'void_cryo') {
     const c = s.cryo.find(c => c.id === data.id && c.company_id === company); if (!c || !String(data.reason || '').trim()) throw new Error('Motif requis'); c.voided_at ||= now; c.void_reason = String(data.reason)
+  } else if (action === 'test_create') {
+    const cid = id(), rights = Number(data.daily_rights || 2)
+    if (!String(data.name || '').trim() || !Number.isInteger(rights) || rights < 1 || rights > 150) throw new Error('Entreprise et droits valides requis')
+    s.companies.push({ id: cid, name: String(data.name), contact_name: String(data.contact_name || 'Contact de démonstration'), email: 'test@demo.invalid', phone: 'Non renseigné', logo: null, active: true, is_test: true, test_appointment: String(data.test_appointment || '') })
+    s.contracts.push({ id: id(), company_id: cid, starts_on: s.today, ends_on: addDays(s.today,365), daily_rights: rights, cryo_quota: rights * 20, discount: 'free', paid_amount: 0 })
+    for (const first_name of ['Alex','Camille','Morgan']) s.beneficiaries.push({ id: id(), company_id: cid, first_name, last_name: 'Démonstration', active: true })
+  } else if (action === 'test_reset') {
+    if (!s.companies.some(c => c.id === company && c.is_test)) throw new Error('Cette action exige une entreprise test')
+    s.claims = s.claims.filter(c => c.company_id !== company)
+    s.cryo = s.cryo.filter(c => c.company_id !== company)
   } else if (action === 'create_company') {
     const cid = id(), rights = Number(data.daily_rights)
     s.companies.push({ id: cid, name: String(data.name), contact_name: String(data.contact_name), email: String(data.email), phone: String(data.phone), logo: String(data.logo || '') || null, active: true })

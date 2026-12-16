@@ -214,3 +214,12 @@ Le formulaire Prime PASS recueille l’adresse de facturation (obligatoire), le 
 La fonction publique conserve la limite de 32 Ko pour les métadonnées et autorise un corps plus grand uniquement pour le logo. Le serveur valide le format de données, la taille et la signature PNG/JPEG ; aucune URL externe ni SVG n’est accepté à la souscription. La migration `pass_billing_logo.sql` s’applique après `plus_business_duo.sql`. Les emails récapitulatifs incluent l’adresse et la présence du logo sans y recopier les données image. Les tests couvrent les limites, les rejets, la conservation lors des nouvelles tentatives, le transfert après activation et les autorisations.
 
 Le plafond de 5 Mo s’applique aussi au collage. Les images volumineuses sont redimensionnées à 1 200 pixels maximum puis optimisées localement dans leur format d’origine, avec réduction progressive si nécessaire pour rester dans le format de stockage existant. Les PNG restent en PNG et conservent leur transparence. L’envoi est bloqué pendant le traitement ; retirer une image annule son import en cours. Les petites images sont conservées sans transformation.
+
+
+### Entreprises test pour la prospection
+
+L’onglet **Entreprises test** (`/?view=tests`) permet aux administrateurs de créer une démonstration sans souscription, e-mail, téléphone ou compte de connexion. Chaque fiche porte `is_test=true`, utilise une adresse technique `.invalid`, dispose d’une période de simulation d’un an et de trois bénéficiaires fictifs. Ces sociétés sont exclues de la liste des clients actifs et des statistiques commerciales.
+
+**Ouvrir la démonstration** affiche l’espace entreprise avec les mêmes opérations de réservation et d’annulation. Le bandeau permet de revenir à l’administration pour simuler un décompte cryo. **Remettre les essais à zéro** efface uniquement les réservations et consommations de la société test sélectionnée ; les bénéficiaires sont conservés. Une souscription réelle est ensuite traitée par le parcours habituel, sans transformer la démonstration en contrat client.
+
+Installer `supabase/test_companies.sql`, puis déployer uniquement `prime-pass-tests`. Ce nouvel endpoint vérifie la session avant d’appeler `prime_pass_tests`, qui exige un administrateur actif ; les rôles navigateur n’ont aucun droit d’exécution direct. Il ne contient aucun envoi d’e-mail ni opération Auth administrative. Le serveur `prime-pass` reste identique. Les données des prospects sont saisies dans l’application et ne font pas partie du code source.

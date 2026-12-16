@@ -11,3 +11,6 @@ verify_jwt = false
 [functions.prime-assets]
 # Public, read-only official logo. No credentials or database access.
 verify_jwt = false
+
+[functions.prime-pass-tests]
+verify_jwt = false

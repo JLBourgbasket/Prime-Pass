@@ -1,5 +1,5 @@
 export type Account = { user_id: string; role: 'prime_admin' | 'company'; company_id: string | null }
-export type Company = { billing_address?:string;billing_siret?:string; id: string; name: string; contact_name: string; email: string; phone: string; logo: string | null; active: boolean }
+export type Company = { is_test?: boolean; test_appointment?: string; billing_address?:string;billing_siret?:string; id: string; name: string; contact_name: string; email: string; phone: string; logo: string | null; active: boolean }
 export type Pricing = { discount?: Discount; list_amount?: number; amount_due?: number; paid_amount?: number | null }
 export type Discount = 'standard' | 'jl_group' | 'free'
 export type Contract = Pricing & { id: string; company_id: string; starts_on: string; ends_on: string; daily_rights: number; cryo_quota: number; retired_at?: string | null; paid_amount?: number | null }
@@ -25,7 +25,7 @@ export const companyTariff = (rights: number) => 2690 + Math.max(0, rights - 1) 
 export const vipTariff = (profile: string, duo: boolean) => (profile === 'director' ? 1690 : 1890) + (duo ? 800 : 0)
 export const euros = (amount: number) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(amount)
 export function salesSummary(s: Snapshot) {
-  const contracts = s.contracts.filter(c => !c.retired_at && s.companies.some(co => co.id === c.company_id && co.active) && c.starts_on <= s.today && c.ends_on >= s.today)
+  const contracts = s.contracts.filter(c => !c.retired_at && s.companies.some(co => co.id === c.company_id && co.active && !co.is_test) && c.starts_on <= s.today && c.ends_on >= s.today)
   const vips = (s.vips || []).filter(v => v.active && v.starts_on <= s.today && v.ends_on >= s.today)
   const business = vips.filter(v=>v.profile==='individual'&&v.billing_mode==='business')
   const individual = vips.filter(v => v.profile === 'individual'&&v.billing_mode!=='business'), directors = vips.filter(v => v.profile === 'director')

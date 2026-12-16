@@ -94,3 +94,5 @@
 .quantity-control{display:flex;align-items:center;gap:12px;width:100%;max-width:280px}.quantity-control input{min-width:0;width:100%;text-align:center;font-size:18px}.quantity-control button{flex:0 0 52px;min-height:52px;font-size:24px;touch-action:manipulation}.quantity-control button:disabled{opacity:.45}
 
 .offer-logo{width:100%;max-width:255px;height:90px;object-fit:contain;object-position:left center}.duo-logo{display:block;width:220px;max-width:100%;height:auto;margin:20px 0 8px}
+
+.test-company-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:18px}.test-company-grid .panel{margin:0}.test-session-banner{border:1px solid #d5b661;background:#fff7df;padding:16px;border-radius:12px;margin:12px 0}.test-session-banner .actions{margin-top:12px;flex-wrap:wrap}
