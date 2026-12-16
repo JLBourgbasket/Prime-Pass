@@ -25,7 +25,12 @@ export function createTestHandler(createClient: ClientFactory, env: (key: string
       if (body.length>10000) return json({error:'Requête trop volumineuse'},413)
       let input
       try { input=JSON.parse(body) } catch { return json({error:'Requête invalide'},400) }
-      if (!input || !['test_create','test_reset'].includes(input.action) || (input.data && (typeof input.data!=='object' || Array.isArray(input.data)))) return json({error:'Requête invalide'},400)
+      if (!input || !['test_create','test_reset','test_snapshot'].includes(input.action) || (input.data && (typeof input.data!=='object' || Array.isArray(input.data)))) return json({error:'Requête invalide'},400)
+      if (input.action==='test_snapshot') {
+        const snapshot=await admin.rpc('prime_pass_test_snapshot',{p_actor:auth.user.id})
+        if(snapshot.error)throw snapshot.error
+        return json(snapshot.data)
+      }
       const result=await admin.rpc('prime_pass_tests',{p_actor:auth.user.id,p_action:input.action.slice(5),p_data:input.data || {}})
       if (result.error) throw result.error
       return json({...result.data,notice:input.action==='test_create'?'Entreprise test créée. Aucun e-mail envoyé.':'Démonstration remise à zéro. Les réservations et séances test ont été effacées.'})

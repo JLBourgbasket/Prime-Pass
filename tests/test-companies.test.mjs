@@ -8,13 +8,13 @@ import { createTestHandler } from '../supabase/functions/_shared/test-handler.ts
 const db = new PGlite(), admin = randomUUID(), user = randomUUID()
 let real, demo, today
 const rpc = async (name, actor, action, data={}) => (await db.query(`select public.${name}($1,$2,$3) r`,[actor,action,JSON.stringify(data)])).rows[0].r
-const main = (action,data={},actor=admin) => rpc('prime_pass_execute',actor,action,data)
+const main = async (action,data={},actor=admin) => action==='snapshot' && actor===admin ? (await db.query('select public.prime_pass_test_snapshot($1) r',[actor])).rows[0].r : rpc('prime_pass_execute',actor,action,data)
 const tests = (action,data={},actor=admin) => rpc('prime_pass_tests',actor,action,data)
 before(async()=>{
  await db.exec('create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key)')
  for(const f of ['prime_pass_v2.sql','vip_sales.sql','subscriptions.sql','admin_discounts.sql','subscription_notifications.sql','subscriber_receipts.sql']) await db.exec(await readFile(new URL('../supabase/'+f,import.meta.url),'utf8'))
  await db.exec('create table public.prime_pass_updates(company_id uuid primary key references prime_pass.companies(id),revision bigint default 1);grant all on public.prime_pass_updates to service_role')
- for(const f of ['client_lifecycle.sql','plus_business_billing.sql','plus_business_duo.sql','pass_billing_logo.sql','test_companies.sql']) await db.exec(await readFile(new URL('../supabase/'+f,import.meta.url),'utf8'))
+ for(const f of ['client_lifecycle.sql','plus_business_billing.sql','plus_business_duo.sql','pass_billing_logo.sql','test_companies.sql','test_snapshot_isolation.sql']) await db.exec(await readFile(new URL('../supabase/'+f,import.meta.url),'utf8'))
  await db.query('insert into auth.users values($1),($2)',[admin,user]);await db.query("insert into prime_pass.accounts(user_id,role) values($1,'prime_admin')",[admin]);await db.exec('set role service_role')
  today=(await db.query("select (now() at time zone 'Europe/Paris')::date::text d")).rows[0].d
  real=(await main('create_company',{name:'Real',contact_name:'Contact',email:'real@example.com',phone:'0102030405',auth_user_id:user,request_id:randomUUID(),starts_on:today,ends_on:'2030-12-31',daily_rights:1,paid_amount:2690})).id
@@ -80,4 +80,13 @@ test('dedicated test API rejects missing or forged sessions, foreign origins, an
  assert.equal((await handle(req('valid','https://foreign.example'))).status,403)
  assert.equal((await handle(req('valid',undefined,'x'.repeat(10001)))).status,413)
  assert.equal(calls.length,0)
+})
+
+test('standard snapshots omit tests even for administrators; dedicated snapshots require an admin',async()=>{
+ const live=await rpc('prime_pass_execute',admin,'snapshot')
+ assert.equal(live.companies.some(c=>c.is_test),false)
+ for(const field of ['contracts','beneficiaries','claims','cryo','audit'])assert.equal(live[field].some(c=>c.company_id===demo),false)
+ assert.ok((await main('snapshot')).companies.some(c=>c.id===demo))
+ await assert.rejects(()=>db.query('select public.prime_pass_test_snapshot($1)',[user]),/réservée/)
+ await db.exec('reset role;set role authenticated');await assert.rejects(()=>db.query('select public.prime_pass_test_snapshot($1)',[admin]),/permission denied/);await db.exec('reset role;set role service_role')
 })
