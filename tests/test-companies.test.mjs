@@ -60,7 +60,8 @@ test('invalid test contracts roll back the whole creation',async()=>{
 })
 test('test API never provisions a login or sends an email; access links are blocked',async()=>{
  const calls=[]
- const factory=()=>({auth:{getUser:async()=>({data:{user:{id:admin}}})},rpc:async(name,args)=>{
+ const factory=()=>({auth:{getUser:async()=>({data:{user:{id:admin}}}),getClaims:async()=>({data:{claims:{sub:admin,aal:'aal2'}}})},rpc:async(name,args)=>{
+  if(name==='prime_pass_security_role')return {data:'prime_admin'}
   calls.push([name,args]);return {data:args.p_action==='snapshot'?{account:{role:'prime_admin'},companies:[{id:demo,is_test:true,email:'blocked@example.com'}]}:{ok:true}}
  }})
  const handle=createTestHandler(factory,k=>({SUPABASE_URL:'https://test.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'server-only'}[k]))

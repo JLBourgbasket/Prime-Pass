@@ -1,3 +1,4 @@
+import AdminMfa from './AdminMfa'
 import { Birth, Card } from './Identity'
 import CompanyLogo from './CompanyLogo'
 import TestCompanies from './TestCompanies'
@@ -64,6 +65,12 @@ function App() {
   const [s, setS] = useState<Snapshot | null>(null), [selected, setSelected] = useState<string | null>(null), [tab, setTab] = useState<'usage' | 'people' | 'history' | 'company'>('usage')
   const [day, setDay] = useState(''), [quotaId, setQuotaId] = useState(''), [modal, setModal] = useState<Modal | null>(null), [busy, setBusy] = useState(false), [loading, setLoading] = useState(false)
   const [error, setError] = useState(''), [notice, setNotice] = useState(''), [syncError, setSyncError] = useState(''), [synced, setSynced] = useState(''), [online, setOnline] = useState(navigator.onLine)
+  const [mfaRequired,setMfaRequired]=useState(false)
+  useEffect(() => {
+    const requireMfa = () => { generation.current++; setS(null); setModal(null); setMfaRequired(true) }
+    window.addEventListener('prime-mfa-required', requireMfa)
+    return () => window.removeEventListener('prime-mfa-required', requireMfa)
+  }, [])
   const [logoBusy,setLogoBusy]=useState(false)
   const [logo, setLogo] = useState<string | null>(null), [rights, setRights] = useState(2), [requestId, setRequestId] = useState(newRequest), [historyPage, setHistoryPage] = useState(1)
   const [adminView, setAdminView] = useState<'home' | 'vip' | 'subscriptions' | 'inactive' | 'tests'>(() => new URLSearchParams(location.search).get('view') === 'tests' ? 'tests' : new URLSearchParams(location.search).get('view') === 'subscriptions' ? 'subscriptions' : 'home'), [paid, setPaid] = useState('4380'), [customPrice, setCustomPrice] = useState(false)
@@ -83,7 +90,7 @@ function App() {
     try {
       const next = await call('snapshot') as Snapshot
       if (!mounted.current || version !== generation.current || sequence !== requests.current) return
-      setS(next); setDay(d => !d || d < next.today ? next.today : d); setSyncError(''); setSynced(new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }))
+      setMfaRequired(false); setS(next); setDay(d => !d || d < next.today ? next.today : d); setSyncError(''); setSynced(new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }))
     } catch (e) { if (mounted.current && sequence === requests.current && version === generation.current) setSyncError(e instanceof Error ? e.message : 'Actualisation impossible') } finally { if (mounted.current && sequence === requests.current) setLoading(false) }
   }, [session])
   useEffect(() => { mounted.current = true; void load(); const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void load() }, 60000)
@@ -115,7 +122,7 @@ function App() {
       setModal(null); setNotice(result?.notice || 'Modification enregistrée.'); await load()
     } catch (e) { setError(e instanceof Error ? e.message : 'Modification impossible'); void load() } finally { setBusy(false) }
   }
-  async function logout() { generation.current++; setS(null); setSelected(null); await supabase?.auth.signOut(); setSession(null) }
+  async function logout() { generation.current++; setS(null); setSelected(null); await supabase?.auth.signOut(); setSession(null); setMfaRequired(false) }
   function chooseCompany(c: Company) { setTestPreview(false); setSelected(c.id); setTab('usage'); setQuotaId(''); setHistoryPage(1) }
   function chooseDay(d: string) { setDay(d); setTab('usage') }
   const people = s?.beneficiaries.filter(p => p.company_id === company?.id) || []
@@ -149,6 +156,7 @@ function App() {
     {demoEnabled && <div className="demo-banner"><span>Démonstration · données fictives · aucun e-mail envoyé</span><div><button onClick={async () => { await call('demo_role', { role: 'company' }); setSelected(null); setTab('usage'); await load() }}>Entreprise</button><button onClick={async () => { await call('demo_role', { role: 'prime_admin' }); setSelected(null); setTab('usage'); await load() }}>Administration Prime</button></div></div>}
     <header className="app-header"><Brand/>{s && <div className="account-actions"><span>{prime ? 'Administration Prime' : 'Espace entreprise'}</span>{!demoEnabled && <button className="icon-button" onClick={() => void logout()} aria-label="Se déconnecter"><LogOut size={20}/></button>}</div>}</header>
     {!authReady ? <Empty>Chargement…</Empty> : (!session && !demoEnabled) || recovery ? <Login recovery={recovery} onRecovered={() => { setRecovery(false); void load() }}/>
+      : mfaRequired ? <AdminMfa onVerified={() => {setMfaRequired(false); void load()}} onLogout={() => void logout()}/>
       : !s ? <main className="page"><Empty>{loading ? 'Chargement de votre espace…' : syncError || 'Chargement…'}</Empty><div className="actions"><button onClick={() => void load()}>Réessayer</button><button onClick={() => void logout()}>Se déconnecter</button></div></main>
       : <main className="page">
         {(!online || syncError) && <div className="alert error" role="alert">{!online ? 'Hors connexion. Les informations affichées peuvent être anciennes ; aucune modification ne sera confirmée.' : `${syncError} Les données affichées peuvent être anciennes.`}</div>}

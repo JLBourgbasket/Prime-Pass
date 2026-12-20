@@ -225,3 +225,11 @@ L’onglet **Entreprises test** (`/?view=tests`) permet aux administrateurs de c
 Installer `supabase/test_companies.sql` et `supabase/test_snapshot_isolation.sql`, puis déployer uniquement `prime-pass-tests`. Ce nouvel endpoint vérifie la session avant d’appeler `prime_pass_tests`, qui exige un administrateur actif ; les rôles navigateur n’ont aucun droit d’exécution direct. Il ne contient aucun envoi d’e-mail ni opération Auth administrative. Le serveur `prime-pass` reste identique. Les données des prospects sont saisies dans l’application et ne font pas partie du code source.
 
 Les snapshots standards excluent aussi les sociétés test sur les versions antérieures de la console. L’interface actualisée demande un snapshot dédié après vérification du rôle administrateur. Les mutations métier continuent à utiliser les contrôles d’accès et de capacité existants.
+
+## Renforcement de sécurité du 20 décembre 2026
+
+L’administration exige désormais une double authentification TOTP vérifiée côté serveur avant toute lecture ou modification. Les comptes entreprise conservent leur parcours. Le premier accès administrateur propose la configuration de l’application d’authentification. Les cartes mobiles restent sans commande des portes.
+
+La migration `security_hardening.sql` protège les quatre tables privées ajoutées pour les cartes mobiles, ferme l’ancien RPC navigateur de gestion des cartes, conserve les autorisations dans un RPC serveur et ajoute les index manquants. Les fonctions Edge `prime-pass` et `prime-pass-tests` incluent le module partagé `security.ts`. Les protections Netlify sont renforcées.
+
+Voir [les protections, la récupération MFA et les limites d’exploitation](docs/security.md), notamment les réglages de plateforme et les sauvegardes qui restent à finaliser sur l’offre gratuite.

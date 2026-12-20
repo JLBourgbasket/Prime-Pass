@@ -7,8 +7,9 @@ const request=(body,token='valid',headers={})=>new Request('https://test.supabas
 function setup(role='company'){
  const calls=[]
  const factory=()=>({
-   auth:{getUser:async token=>token==='valid'?{data:{user:{id:'verified-user'}}}:{data:{user:null},error:{message:'invalid'}}},
+   auth:{getClaims:async()=>({data:{claims:{sub:'verified-user',aal:'aal2'}}}),getUser:async token=>token==='valid'?{data:{user:{id:'verified-user'}}}:{data:{user:null},error:{message:'invalid'}}},
    rpc:async(name,args)=>{
+     if(name==='prime_pass_security_role')return {data:role}
      calls.push(args)
      return {data:args.p_action==='snapshot'?{account:{role},companies:[]}:{ok:true}}
    }
@@ -36,7 +37,7 @@ test('invalid actions, oversized bodies and malformed JSON are rejected',async()
  assert.equal((await handle(new Request('https://test.supabase.co',{method:'POST',headers:{Authorization:'Bearer valid'},body:'not-json'}))).status,400)
 })
 test('database errors produce actionable safe errors',async()=>{
- const handle=createHandler(()=>({auth:{getUser:async()=>({data:{user:{id:'verified'}}})},rpc:async()=>({error:{message:'new row violates check constraint secret_detail'}})}),env)
+ const handle=createHandler(()=>({auth:{getUser:async()=>({data:{user:{id:'verified'}}})},rpc:async(name)=>name==='prime_pass_security_role'?{data:'company'}:{error:{message:'new row violates check constraint secret_detail'}}}),env)
  const r=await handle(request({action:'claim'}));assert.equal(r.status,400);assert.equal((await r.json()).error,'Vérifiez les champs saisis et les valeurs du contrat.')
 })
 

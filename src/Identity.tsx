@@ -1,4 +1,5 @@
 import { supabase } from './lib/supabase'
+import { api } from './lib/api'
 import { useState } from 'react'
 import { parisToday } from './lib/model'
 import QRCode from './vendor/qr.js'
@@ -35,9 +36,8 @@ export function Card({name,date,token}:{name:string,date?:string|null,token?:str
     if(operation==='rotate' && !confirm('Déconnecter l’ancien téléphone et envoyer un nouveau lien à l’adresse enregistrée ?'))return
     setBusy(true)
     try{
-      const {data,error}=await supabase.rpc('wallet_manage',{card:token,operation})
-      if(error)throw error
-      setStatus(data)
+      const data=await api('wallet_manage',{card:token,operation})
+      setStatus(data.status)
       if(operation==='rotate') location.reload()
     }catch{setStatus('Carte indisponible. Vérifiez le contrat et votre connexion.')}
     finally{setBusy(false)}

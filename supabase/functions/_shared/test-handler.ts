@@ -1,3 +1,4 @@
+import { checkAccess } from './security.ts'
 import type { SupabaseClient } from '@supabase/supabase-js'
 type ClientFactory = (url: string, key: string, options: { auth: { persistSession: boolean; autoRefreshToken: boolean } }) => SupabaseClient
 
@@ -26,6 +27,9 @@ export function createTestHandler(createClient: ClientFactory, env: (key: string
       let input
       try { input=JSON.parse(body) } catch { return json({error:'Requête invalide'},400) }
       if (!input || !['test_create','test_reset','test_snapshot'].includes(input.action) || (input.data && (typeof input.data!=='object' || Array.isArray(input.data)))) return json({error:'Requête invalide'},400)
+      const access = await checkAccess(admin, token, auth.user.id)
+      if (access.denied) return json({error:'Compte Prime Pass inactif ou non autorisé.'},403)
+      if (access.mfaRequired) return json({error:'Double authentification requise pour l’administration.',code:'MFA_REQUIRED'},403)
       if (input.action==='test_snapshot') {
         const snapshot=await admin.rpc('prime_pass_test_snapshot',{p_actor:auth.user.id})
         if(snapshot.error)throw snapshot.error

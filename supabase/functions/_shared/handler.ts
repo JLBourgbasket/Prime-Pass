@@ -1,3 +1,4 @@
+import { checkAccess } from './security.ts'
 import type { Notify } from './notifications.ts'
 import type { SupabaseClient } from '@supabase/supabase-js'
 type ClientFactory = (url: string, key: string, options: { auth: { persistSession: boolean; autoRefreshToken: boolean } }) => SupabaseClient
@@ -5,7 +6,7 @@ type ClientFactory = (url: string, key: string, options: { auth: { persistSessio
 export function createHandler(createClient: ClientFactory, env: (key: string) => string | undefined, notify?: Notify) {
 const siteUrl = env('SITE_URL') || 'https://primepassentreprise.netlify.app'
 const allowedOrigins = new Set([siteUrl, 'https://deploy-preview-1--primepassentreprise.netlify.app'])
-const allowed = new Set(['lifecycle_archive_company','lifecycle_archive_vip','lifecycle_restore_company','lifecycle_restore_vip','lifecycle_purge_company','lifecycle_purge_vip','subscriptions_receipt', 'subscriptions_notify', 'subscriptions_list', 'subscriptions_campaign', 'subscriptions_decline', 'subscriptions_activate', 'save_vip', 'snapshot', 'create_company', 'update_company', 'add_contract', 'update_contract', 'add_beneficiary', 'update_beneficiary', 'claim', 'cancel_claim', 'record_cryo', 'void_cryo', 'send_access_link'])
+const allowed = new Set(['security_status', 'wallet_manage','lifecycle_archive_company','lifecycle_archive_vip','lifecycle_restore_company','lifecycle_restore_vip','lifecycle_purge_company','lifecycle_purge_vip','subscriptions_receipt', 'subscriptions_notify', 'subscriptions_list', 'subscriptions_campaign', 'subscriptions_decline', 'subscriptions_activate', 'save_vip', 'snapshot', 'create_company', 'update_company', 'add_contract', 'update_contract', 'add_beneficiary', 'update_beneficiary', 'claim', 'cancel_claim', 'record_cryo', 'void_cryo', 'send_access_link'])
 
 return async (request: Request) => {
   const origin = request.headers.get('origin')
@@ -39,6 +40,15 @@ const json = (data: unknown, status = 200) => new Response(JSON.stringify(data),
     return result.data
   }
   try {
+    const access = await checkAccess(admin, token, auth.user.id)
+    if (access.denied) return json({ error: 'Compte Prime Pass inactif ou non autorisé.' }, 403)
+    if (input.action === 'security_status') return json({ mfaRequired: access.mfaRequired })
+    if (access.mfaRequired) return json({ error: 'Double authentification requise pour l’administration.', code: 'MFA_REQUIRED' }, 403)
+    if (input.action === 'wallet_manage') {
+      const result = await admin.rpc('prime_pass_wallet_manage', { p_actor: auth.user.id, card: input.data?.card, operation: input.data?.operation })
+      if (result.error) throw result.error
+      return json({ status: result.data })
+    }
     const lifecycle = async (action: string, data: Record<string, unknown> = {}) => {
       const r=await admin.rpc('prime_pass_lifecycle',{p_actor:auth.user.id,p_action:action,p_data:data});if(r.error)throw r.error;return r.data
     }
