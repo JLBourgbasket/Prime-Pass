@@ -14,6 +14,7 @@ export function demoSnapshot(): Snapshot {
     beneficiaries: [{ id: 'p1', company_id: 'agir', first_name: 'Alex', last_name: 'Martin', active: true }, { id: 'p2', company_id: 'agir', first_name: 'Claire', last_name: 'Martin', active: true }],
     claims: [{ id: id(), company_id: 'agir', beneficiary_id: 'p1', contract_id: 'contract-agir', access_date: day, created_at: new Date().toISOString(), cancelled_at: null }, { id: id(), company_id: 'agir', beneficiary_id: 'p2', contract_id: 'contract-agir', access_date: addDays(day, 2), created_at: new Date().toISOString(), cancelled_at: null }], cryo: [], audit: [],
   }
+  for(const person of s.beneficiaries) person.qr_token ||= id()
   localStorage.setItem(key, JSON.stringify(s)); return s
 }
 export async function demoApi(action: string, data: Record<string, unknown> = {}) {
@@ -37,7 +38,10 @@ export async function demoApi(action: string, data: Record<string, unknown> = {}
       if(isCompany){s.companies=s.companies.filter(c=>c.id!==target);s.contracts=s.contracts.filter(c=>c.company_id!==target);s.beneficiaries=s.beneficiaries.filter(c=>c.company_id!==target);s.claims=s.claims.filter(c=>c.company_id!==target);s.cryo=s.cryo.filter(c=>c.company_id!==target);s.audit=s.audit.filter(c=>c.company_id!==target)}else s.vips=s.vips?.filter(c=>c.id!==target)
     }
   }
-  else if (action === 'save_vip' && prime) { s.vips ||= []; const v = { ...data, paid_amount: Number(data.paid_amount) } as unknown as import('./model').Vip; const i = s.vips.findIndex(x => x.id === v.id); if (i >= 0) s.vips[i] = v; else s.vips.push(v) }
+  else if (action === 'save_vip' && prime) { s.vips ||= []; const v = { ...data, paid_amount: Number(data.paid_amount) } as unknown as import('./model').Vip; const i = s.vips.findIndex(x => x.id === v.id); const old=s.vips[i]
+    v.qr_token=old?.qr_token || id()
+    v.duo_qr_token=v.duo ? (old?.duo_first_name===v.duo_first_name && old?.duo_last_name===v.duo_last_name ? old?.duo_qr_token : null) || id() : null
+    if (i >= 0) s.vips[i] = v; else s.vips.push(v) }
   else if (action === 'demo_role') { s.account.role = data.role === 'prime_admin' ? 'prime_admin' : 'company' }
   else if (!prime && company !== s.account.company_id) throw new Error('Entreprise non autorisée')
   else if (action === 'claim') {
@@ -50,10 +54,10 @@ export async function demoApi(action: string, data: Record<string, unknown> = {}
   } else if (action === 'cancel_claim') {
     const c = s.claims.find(c => c.id === data.id && c.company_id === company); if (!c) throw new Error('Droit introuvable'); c.cancelled_at ||= now
   } else if (action === 'add_beneficiary') {
-    s.beneficiaries.push({ id: id(), company_id: company, first_name: String(data.first_name), last_name: String(data.last_name), active: true })
+    s.beneficiaries.push({ id: id(), company_id: company, member_email:String(data.member_email||''),birth_date:String(data.birth_date||''), first_name: String(data.first_name), last_name: String(data.last_name), active: true })
   } else if (action === 'update_beneficiary') {
     const p = s.beneficiaries.find(p => p.id === data.id && p.company_id === company); if (!p) throw new Error('Bénéficiaire introuvable')
-    Object.assign(p, { first_name: data.first_name, last_name: data.last_name, active: data.active })
+    Object.assign(p, { member_email:data.member_email,birth_date:data.birth_date, first_name: data.first_name, last_name: data.last_name, active: data.active })
     if (!p.active) s.claims.forEach(c => { if (c.beneficiary_id === p.id && !c.cancelled_at && c.access_date >= s.today) c.cancelled_at = now })
   } else if (!prime) throw new Error('Action réservée à Prime')
   else if (action === 'record_cryo') {
@@ -87,6 +91,7 @@ export async function demoApi(action: string, data: Record<string, unknown> = {}
     if (action === 'add_contract') s.contracts.push(c); else { const i = s.contracts.findIndex(x => x.id === data.id); if (i >= 0) s.contracts[i] = c }
   } else if (action !== 'send_access_link') throw new Error('Action inconnue')
   if (action !== 'demo_role') s.audit.unshift({ id: s.audit.length + 1, company_id: company, action, created_at: now, detail: { input: { reason: String(data.reason || '') } } })
+  for(const person of s.beneficiaries) person.qr_token ||= id()
   localStorage.setItem(key, JSON.stringify(s)); window.dispatchEvent(new Event('prime-demo-change'))
   return { ok: true, notice: action === 'create_company' ? 'Entreprise ajoutée en démonstration. Aucun e-mail envoyé.' : undefined }
 }
