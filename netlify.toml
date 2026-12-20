@@ -6,6 +6,7 @@
   NODE_VERSION = "24"
   VITE_SUPABASE_URL = "https://iljpcjrzctsuluaiseww.supabase.co"
   VITE_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_zxn6bxseGIq7HZY-wvbL1Q_JOZI6xIZ"
+  VITE_MOBILE_ANON_JWT = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlsanBjanJ6Y3RzdWx1YWlzZXd3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMxNjczMDksImV4cCI6MjEwODc0MzMwOX0.pCMun0WRhGUGCTXAtBqQXogn7Lnq4TcBcTqS4s1LPD4"
   VITE_ENABLE_DEMO = "false"
 
 [[redirects]]

@@ -1,6 +1,6 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.57.4'
 import nodemailer from 'npm:nodemailer@10.2.1'
-import QRCode from 'npm:qrcode@1.5.4'
+
 
 const env=(k:string)=>Deno.env.get(k)||''
 Deno.serve(async req=>{
@@ -14,7 +14,7 @@ Deno.serve(async req=>{
   if(!host||!user||!pass||!address||Number(env('SMTP_PORT'))!==465)return new Response(null,{status:503})
   const smtp=nodemailer.createTransport({host,port:465,secure:true,auth:{user,pass},disableFileAccess:true,
     disableUrlAccess:true,connectionTimeout:10000,greetingTimeout:10000,socketTimeout:15000,tls:{minVersion:'TLSv1.2'}})
-  if((await req.json()).probe){await QRCode.toBuffer('PP1:'+nonce,{type:'png'});await smtp.verify();return new Response(null,{status:204})}
+  if((await req.json()).probe){await smtp.verify();return new Response(null,{status:204})}
   const start=Date.now()
   for(let i=0;i<10 && Date.now()-start<30000;i++){
    const {data:c,error}=await db.rpc('wallet_next')
@@ -22,15 +22,16 @@ Deno.serve(async req=>{
    if(!c)break
    let ok=false
    try{
-    const content=await QRCode.toBuffer('PP1:'+c.token,{type:'png',width:600,margin:4,errorCorrectionLevel:'M'})
-    const cid=c.ticket+'@primesportsante.fr'
+    const {data:invite,error:issueError}=await db.rpc('mobile_invite',{p_card:c.token,p_ticket:c.ticket})
+    if(issueError||!invite)throw Error()
+    const url='https://primepassentreprise.netlify.app/carte?id='+invite.id+(invite.secret?'#'+invite.secret:'')
+    const instructions=invite.secret?'Ouvrez ce lien dans Safari ou Chrome sur votre smartphone dans les 48 heures. Appuyez sur « Activer sur ce téléphone ». Gardez ensuite la page dans vos favoris.':'Ouvrez ce lien dans le navigateur déjà activé sur votre smartphone.'
     const name=String(c.holder).replace(/[&<>"']/g,(s)=>'&#'+s.charCodeAt(0)+';')
+    const note='Votre QR se renouvelle toutes les 10 secondes. Gardez ce lien confidentiel. En cas de changement de téléphone, contactez votre gestionnaire. Ce code ne déverrouille pas les portes.'
     const info=await smtp.sendMail({from:{name:'Prime Sport Santé',address},to:{name:'',address:c.email},
-     subject:'Votre QR code personnel · '+c.offer,messageId:'<mail-'+cid+'>',
-     text:'Bonjour '+c.holder+',\n\nVotre QR code '+c.offer+' est joint à ce message. Conservez-le sur votre téléphone pour vous identifier chez Prime. Il est personnel et ne permet pas d’ouvrir les portes.\n\nL’équipe Prime Sport Santé',
-     html:'<div style="font:16px Arial;color:#061629;max-width:480px;margin:auto;text-align:center"><h2>'+c.offer+'</h2><p>Bonjour '+name+',</p><p>Voici votre QR code personnel. Enregistrez l’image jointe sur votre téléphone pour la présenter chez Prime.</p><img width="260" alt="Votre QR code Prime" src="cid:'+cid+'"><p>Gardez ce code confidentiel. Il ne permet pas d’ouvrir les portes.</p><strong>Prime Sport Santé</strong></div>',
-     attachments:[{filename:'Prime-QR.png',content,contentType:'image/png',cid,contentDisposition:'inline'},
-       {filename:'Mon-QR-Prime.png',content,contentType:'image/png',contentDisposition:'attachment'}]})
+     subject:'Votre carte mobile · '+c.offer,messageId:'<mail-'+c.ticket+'@primesportsante.fr>',
+     text:['Bonjour '+c.holder+',',instructions,url,note,'Prime Sport Santé'].join('\n\n'),
+     html:'<div style="font:16px Arial;color:#061629;max-width:480px;margin:auto"><h2>'+c.offer+'</h2><p>Bonjour '+name+',</p><p>'+instructions+'</p><p><a style="display:inline-block;background:#061629;color:white;padding:16px;border-radius:10px" href="'+url+'">Ouvrir ma carte</a></p><p>'+note+'</p><strong>Prime Sport Santé</strong></div>'})
     ok=!!info.accepted?.length
    }finally{
     const done=await db.rpc('wallet_finish',{card:c.token,ticket:c.ticket,ok})

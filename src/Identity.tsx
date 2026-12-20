@@ -13,9 +13,9 @@ export function Birth({date, duo=false, required=true, change}: {
   </label>
 }
 
-function image(token:string) {
+export function image(token:string) {
   const qr=new QRCode(4,0)
-  qr.addData('PP1:'+token)
+  qr.addData('PP2:'+token)
   qr.make()
   const size=qr.getModuleCount()
   let path=''
@@ -32,7 +32,7 @@ export function Card({name,date,token}:{name:string,date?:string|null,token?:str
   const [busy,setBusy]=useState(false)
   async function manage(operation:string){
     if(!supabase || new URLSearchParams(location.search).has('demo'))return setStatus('Indisponible en démonstration')
-    if(operation==='rotate' && !confirm('Renouveler ce QR code et invalider son ancien identifiant chez Prime ?'))return
+    if(operation==='rotate' && !confirm('Déconnecter l’ancien téléphone et envoyer un nouveau lien à l’adresse enregistrée ?'))return
     setBusy(true)
     try{
       const {data,error}=await supabase.rpc('wallet_manage',{card:token,operation})
@@ -42,16 +42,15 @@ export function Card({name,date,token}:{name:string,date?:string|null,token?:str
     }catch{setStatus('Carte indisponible. Vérifiez le contrat et votre connexion.')}
     finally{setBusy(false)}
   }
-  const src=open && token ? image(token) : ''
+
   return <div>
     <small>{date ? date.split('-').reverse().join('/') : 'Naissance à compléter'}</small>
     {token && <div><button type="button" className="link-button" aria-expanded={open}
-      onClick={()=>{if(!open)void manage('status');setOpen(!open)}}>{open?'Masquer':'Afficher'} le QR code</button>
-      {src && <div><img width="205" height="205" src={src} alt={'QR individuel de '+name}/>
-        <br/><a href={src} download={'Prime-'+name+'.svg'}>Télécharger le QR</a>
+      onClick={()=>{if(!open)void manage('status');setOpen(!open)}}>{open?'Masquer':'Gérer'} le lien de {name}</button>
+      {open && <div>
         <p role="status">{status}</p>
-        <button type="button" className="link-button" disabled={busy} onClick={()=>manage('resend')}>Renvoyer le QR code par e-mail</button>
-        <br/><button type="button" className="link-button danger-text" disabled={busy} onClick={()=>manage('rotate')}>Renouveler le QR code</button>
+        <button type="button" className="link-button" disabled={busy} onClick={()=>manage('resend')}>Renvoyer le lien par e-mail</button>
+        <br/><button type="button" className="link-button danger-text" disabled={busy} onClick={()=>manage('rotate')}>Réinitialiser le téléphone</button>
       </div>}
     </div>}
   </div>
