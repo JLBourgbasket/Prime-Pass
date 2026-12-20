@@ -3,7 +3,7 @@ export type Company = { is_test?: boolean; test_appointment?: string; billing_ad
 export type Pricing = { discount?: Discount; list_amount?: number; amount_due?: number; paid_amount?: number | null }
 export type Discount = 'standard' | 'jl_group' | 'free'
 export type Contract = Pricing & { id: string; company_id: string; starts_on: string; ends_on: string; daily_rights: number; cryo_quota: number; retired_at?: string | null; paid_amount?: number | null }
-export type Beneficiary = { id: string; company_id: string; first_name: string; last_name: string; active: boolean }
+export type Beneficiary = { member_email?:string; birth_date?:string|null; qr_token?:string; id: string; company_id: string; first_name: string; last_name: string; active: boolean }
 export type Claim = { id: string; company_id: string; contract_id: string; beneficiary_id: string; access_date: string; cancelled_at: string | null; created_at: string }
 export type Cryo = { id: string; company_id: string; contract_id: string; beneficiary_id: string; performed_on: string; created_at: string; voided_at: string | null; void_reason: string | null }
 export type Audit = { id: number; company_id: string; action: string; created_at: string; detail: { input?: { reason?: string } } }
@@ -19,7 +19,7 @@ export const available = (s: Snapshot, company: string, day: string) => {
 }
 export const cryoUsed = (s: Snapshot, contract?: Contract) => contract ? s.cryo.filter(c => c.contract_id === contract.id && !c.voided_at).length : 0
 
-export type Vip = Pricing & {duo_paid_amount?:number;duo_list_amount?:number;duo_amount_due?:number;duo_billing_name?:string;duo_billing_email?:string;duo_billing_address?:string} & { id: string; first_name: string; last_name: string; email: string; phone: string; profile: 'individual' | 'director'; billing_mode?: 'personal' | 'business'; company_name?: string; billing_address?: string; billing_siret?: string; duo: boolean; duo_first_name: string | null; duo_last_name: string | null; starts_on: string; ends_on: string; paid_amount: number; active: boolean }
+export type Vip = Pricing & {member_email?:string;duo_member_email?:string;birth_date?:string|null; qr_token?:string; duo_birth_date?:string|null; duo_qr_token?:string|null;duo_paid_amount?:number;duo_list_amount?:number;duo_amount_due?:number;duo_billing_name?:string;duo_billing_email?:string;duo_billing_address?:string} & { id: string; first_name: string; last_name: string; email: string; phone: string; profile: 'individual' | 'director'; billing_mode?: 'personal' | 'business'; company_name?: string; billing_address?: string; billing_siret?: string; duo: boolean; duo_first_name: string | null; duo_last_name: string | null; starts_on: string; ends_on: string; paid_amount: number; active: boolean }
 export const vipTax = (v: Pick<Vip,'profile'|'billing_mode'>) => v.profile==='director'||v.billing_mode==='business'?'HT':'TTC'
 export const companyTariff = (rights: number) => 2690 + Math.max(0, rights - 1) * 1690
 export const vipTariff = (profile: string, duo: boolean) => (profile === 'director' ? 1690 : 1890) + (duo ? 800 : 0)
