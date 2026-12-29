@@ -10,7 +10,7 @@ type Person = Partial<DuoPayer> & { member_email?:string; duo_member_email?:stri
 const blank = (): Person => ({first_name:'',last_name:'',duo:false,duo_first_name:'',duo_last_name:''})
 const endpoint = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/prime-subscribe`
 export async function subscriptionRequest(data?: Record<string,unknown>) {
- const r=await fetch(endpoint,{method:data?'POST':'GET',headers:{apikey:import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},...(data?{body:JSON.stringify(data)}:{})})
+ const r=await fetch(endpoint,{cache:'no-store',method:data?'POST':'GET',headers:{apikey:import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},...(data?{body:JSON.stringify(data)}:{})})
  const result=await r.json();if(!r.ok || result.error) throw new Error(result.error || 'Souscription indisponible');return result
 }
 export default function Subscribe() {
